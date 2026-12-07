@@ -235,6 +235,23 @@ class ReviewQueueDB:
             conn.commit()
             return cursor.rowcount > 0
 
+    def delete_item(self, application_id: str) -> bool:
+        """Deletes a single record from the review queue & audit trail."""
+        with self._get_connection() as conn:
+            cursor = conn.execute(
+                "DELETE FROM review_queue WHERE application_id = ?",
+                (application_id,),
+            )
+            conn.commit()
+            return cursor.rowcount > 0
+
+    def clear_all(self) -> int:
+        """Removes all records from the review queue table."""
+        with self._get_connection() as conn:
+            cursor = conn.execute("DELETE FROM review_queue")
+            conn.commit()
+            return cursor.rowcount
+
     def get_queue_statistics(self) -> Dict[str, Any]:
         """Returns statistics for dashboards."""
         stats = {

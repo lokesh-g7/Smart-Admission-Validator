@@ -94,7 +94,8 @@ def parse_tn_board_marksheet(
             )
             if name_match:
                 cand_name = name_match.group(1).strip()
-                if not any(k in cand_name.upper() for k in ["DATE", "DOB", "REG", "ROLL"]):
+                cand_name = re.sub(r'\b(student\s*photo|photo(?:graph)?|signature|sign)\b.*$', '', cand_name, flags=re.IGNORECASE).strip()
+                if cand_name and not any(k in cand_name.upper() for k in ["DATE", "DOB", "REG", "ROLL"]):
                     result_obj.name = cand_name
                     result_obj.bboxes["name"] = line.bbox
                     result_obj.confidences["name"] = line.avg_confidence
@@ -179,9 +180,11 @@ def parse_tn_board_marksheet(
 
         if is_hsc and len(line_numbers) >= 3:
             th = line_numbers[0][0]
-            pr = line_numbers[1][0]
-            tot = line_numbers[2][0]
-            chosen_w = line_numbers[2][1]
+            if len(line_numbers) >= 4:
+                pr = line_numbers[1][0]
+            # Marks Obtained for 100 is always the rightmost/last column (after Theory/Practical/Internal)
+            tot = line_numbers[-1][0]
+            chosen_w = line_numbers[-1][1]
         elif reasonable_nums:
             tot = reasonable_nums[-1][0]
             chosen_w = reasonable_nums[-1][1]

@@ -430,3 +430,127 @@ def validate_profile_photo(
         face_bbox=face_bbox,
     )
 
+
+@dataclass
+class FaceComparisonResult:
+    verdict: str  # "Match", "Conflict", "Uncertain"
+    similarity_tier: str  # "Major Similar Look", "Mild Similar Look", "Major Difference", "Unverified"
+    similarity_score: float  # 0.0 to 1.0
+    checklist_cleared: bool
+    reason: str
+
+
+def _load_bgr_image(source: Union[bytes, str, Path, np.ndarray]) -> Optional[np.ndarray]:
+    if isinstance(source, np.ndarray):
+        return source
+    try:
+        pil_img, _ = load_image_with_exif_orientation(source)
+        rgb = np.array(pil_img.convert("RGB"))
+        return cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR)
+    except Exception:
+        return None
+
+
+def _extract_primary_face_crop(img_bgr: np.ndarray) -> Optional[np.ndarray]:
+    """Detects and returns the largest frontal face crop in grayscale."""
+    gray = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2GRAY)
+    clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8))
+    enhanced = clahe.apply(gray)
+
+    cascade_path = cv2.data.haarcascades + "haarcascade_frontalface_default.xml"
+    face_cascade = cv2.CascadeClassifier(cascade_path)
+
+    faces = face_cascade.detectMultiScale(
+        enhanced, scaleFactor=1.1, minNeighbors=4, minSize=(24, 24)
+    )
+    if len(faces) == 0:
+        # Retry with slightly more lenient minNeighbors for low-res Aadhaar prints
+        faces = face_cascade.detectMultiScale(
+            enhanced, scaleFactor=1.05, minNeighbors=2, minSize=(20, 20)
+        )
+    if len(faces) == 0:
+        return None
+
+    # Pick largest detected face
+    fx, fy, fw, fh = max(faces, key=lambda r: r[2] * r[3])
+    crop = enhanced[fy : fy + fh, fx : fx + fw]
+    return crop if crop.size > 0 else None
+
+
+def compare_aadhaar_and_passport_photos(
+    passport_source: Union[bytes, str, Path, np.ndarray],
+    aadhaar_source: Union[bytes, str, Path, np.ndarray],
+) -> FaceComparisonResult:
+    """
+    Compares the applicant's Passport photo against the photo printed on their Aadhaar card.
+    Designed with age-progression and low-res Aadhaar print tolerance:
+    - Mild or Major similar look -> Cleared (never falsely rejects genuine students with old Aadhaar photos)
+    - Major difference -> Flagged for verification
+    """
+    pass_bgr = _load_bgr_image(passport_source)
+    aad_bgr = _load_bgr_image(aadhaar_source)
+    if pass_bgr is None or aad_bgr is None:
+        return FaceComparisonResult(
+            verdict="Uncertain",
+            similarity_tier="Unverified",
+            similarity_score=0.0,
+            checklist_cleared=False,
+            reason="Could not decode Passport or Aadhaar image for facial comparison.",
+        )
+
+    pass_face = _extract_primary_face_crop(pass_bgr)
+    aad_face = _extract_primary_face_crop(aad_bgr)
+
+    if pass_face is None or aad_face is None:
+        return FaceComparisonResult(
+            verdict="Uncertain",
+            similarity_tier="Unverified",
+            similarity_score=0.5,
+            checklist_cleared=True,  # Do not penalize/reject if Aadhaar print photo is too small/blurry for Haar
+            reason="Aadhaar photo print is too low-resolution for automated face crop; manual visual check advised.",
+        )
+
+    # Normalize both crops to 96x96 and smooth halftone/print noise
+    f1 = cv2.GaussianBlur(cv2.resize(pass_face, (96, 96)), (3, 3), 0)
+    f2 = cv2.GaussianBlur(cv2.resize(aad_face, (96, 96)), (3, 3), 0)
+
+    # Central facial core (eyes, nose, mouth region — most stable across age)
+    c1 = f1[14:82, 14:82]
+    c2 = f2[14:82, 14:82]
+    ncc_val = float(cv2.matchTemplate(c1, c2, cv2.TM_CCOEFF_NORMED)[0][0])
+
+    # Downsampled 16x16 cosine similarity for overall facial structure
+    v1 = cv2.resize(f1, (16, 16)).astype(np.float32).flatten()
+    v2 = cv2.resize(f2, (16, 16)).astype(np.float32).flatten()
+    v1 = v1 - np.mean(v1)
+    v2 = v2 - np.mean(v2)
+    denom = float(np.linalg.norm(v1) * np.linalg.norm(v2))
+    cos_sim = float(np.dot(v1, v2) / denom) if denom > 1e-6 else 0.0
+
+    score = max(0.0, min(1.0, 0.55 * max(0.0, ncc_val) + 0.45 * max(0.0, cos_sim)))
+
+    if score >= 0.52:
+        return FaceComparisonResult(
+            verdict="Match",
+            similarity_tier="Major Similar Look",
+            similarity_score=round(score, 2),
+            checklist_cleared=True,
+            reason=f"Aadhaar and Passport photos match closely ({int(score * 100)}% facial structure similarity) — Person's integrity cleared.",
+        )
+    elif score >= 0.30:
+        return FaceComparisonResult(
+            verdict="Match",
+            similarity_tier="Mild Similar Look",
+            similarity_score=round(score, 2),
+            checklist_cleared=True,
+            reason=f"Mild facial similarity ({int(score * 100)}%) — Accepted with tolerance for earlier-age or low-resolution Aadhaar print.",
+        )
+    else:
+        return FaceComparisonResult(
+            verdict="Conflict",
+            similarity_tier="Major Difference",
+            similarity_score=round(score, 2),
+            checklist_cleared=False,
+            reason=f"Major difference detected between Aadhaar photo and Passport photo ({int(score * 100)}% similarity) — Requires visual verification.",
+        )
+

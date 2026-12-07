@@ -1,0 +1,7 @@
+application_id,candidate_name,parent_status,annual_income,community,scenario,meta_json_path
+APP-MTM-001,Bhavani M,Both Parents Alive (Agricultural Coolie),42000,MBC,"Priority Clean Match (AAY Card, Rural Daily Wage, High Academic Merit)",sample_data\ngo_dossiers\APP-MTM-001\dossier_meta.json
+APP-MTM-002,Murugan S,Single Mother (Father Deceased),54000,SC,Orphan / Single Mother Verified (Authentic Death Certificate & Low Income),sample_data\ngo_dossiers\APP-MTM-002\dossier_meta.json
+APP-MTM-003,Dinesh K,Father Deceased (Claimed Fee Waiver),280000,BC,"Severe Conflict: Claimed Single Parent, but Income Cert shows living earner earning Rs 2.8L",sample_data\ngo_dossiers\APP-MTM-003\dossier_meta.json
+APP-MTM-004,Deepika R,Both Parents Alive (Weaver Household),60000,MBC,Name Variant across documents (R. Deepika vs Deepika Rajan) - Detective Match,sample_data\ngo_dossiers\APP-MTM-004\dossier_meta.json
+APP-MTM-005,Anandhi P,Both Parents Alive (Disabled Father),48000,SC,"Special Disability Reservation (65% Benchmark Disability, AAY Card)",sample_data\ngo_dossiers\APP-MTM-005\dossier_meta.json
+APP-MTM-006,Ganesh V,Both Parents Alive,220000,OC,"Income exceeds NGO ceiling (Rs 2.2L), Missing Transfer Certificate",sample_data\ngo_dossiers\APP-MTM-006\dossier_meta.json
