@@ -1,18 +1,24 @@
-# MH26-01 · Smart Admission Document Validation
-> **Maatram Community Theme · Software Track · Hackathon Prototype**  
+# MH26-01 · Maatram Foundation · Admission Document Verification Desk
+> **Maatram Foundation · Software Track · Internal Verification Desk**  
 > *Deterministic, 100% Classical Computer Vision & OCR — Zero Generative AI / LLMs*
 
 ---
 
 ## 📌 Executive Summary
 
-During college admissions, thousands of applicants submit academic mark sheets and passport photos while manually typing their marks into web forms. Human document verification is tedious, error-prone, and a major bottleneck.
+**Maatram Foundation · Admission Document Verification Desk** is a classical, zero-GenAI document verification and cross-corroboration system built for NGO admission officers. It evaluates full student scholarship dossiers in a structured **3-Step Desk** workflow:
 
-**Smart Admission Document Validation** is an automated, end-to-end verification pipeline that:
-1. **Validates Academic Mark Sheets**: Ingests JPG, PNG, and PDF (via PyMuPDF, no poppler) mark sheets, auto-detects board format (Tamil Nadu State Board, CBSE, or Anna University), runs OCR with multi-variant adaptive preprocessing, extracts subject marks/grades with regex + RapidFuzz aliases, checks data consistency (e.g., recomputed totals and GPA), and cross-checks every field against applicant-typed data.
-2. **Validates Profile Photos**: Validates magic bytes, file size, dimensions, 3:4 aspect ratio, EXIF orientation, mean brightness, contrast (std dev), blur/sharpness (variance of Laplacian), over/under-exposure histograms, and face centering/count via Haar Cascade.
-3. **Automates Triage via Exception Queue**: Flags discrepancies (`MISMATCH`, `MISSING`, `LOW_CONFIDENCE`, photo defects, figures-vs-words mismatch) into an SQLite audit queue with prioritized review (High / Medium / Low) and reviewer actions (Approve / Reject / Re-upload).
-4. **Exports Compliance Reports**: Generates JSON, CSV, and publication-ready styled PDF reports.
+1. **Step 1 — Intake Dossier**: Accepts applicant details (plus **New Student** auto-incremented roll IDs like `APP-MTM-007`) and the complete admission document bundle:
+   - **Class 10 / 12 Mark Sheets** (JPG, PNG, PDF via PyMuPDF) — validates all extracted subject marks against the **Maatram ≥ 50% norm** (including TN HSC Theory + Practical + Internal + Total tables).
+   - **Passport-Size Photo & Aadhaar Card** — decodes Aadhaar QR & OCR, normalizes Date of Birth across formats (`DD/MM/YYYY`, `DD-MM-YYYY`, `12th June 2007`, `YOB`), and runs **age-tolerant Aadhaar-vs-Passport face comparison** (`Major Similar Look` / `Mild Similar Look` / `Major Difference`).
+   - **Income Certificate** — scans QR codes (`_decode_income_qr`) + OCR, compares **manually entered annual income vs. certificate income**, and checks eligibility against the **Maatram ₹1,20,000/year ceiling**.
+   - **Ration / Smart Card** — identifies `AAY` (Antyodaya), `PHH`, or `NPHH` household priority.
+   - **Community Certificate** — extracts category (`MBC`, `BC`, `BCM`, `OBC`, `SC`, `SCA`, `ST`, `OC`) for applicant category separation.
+   - **Transfer Certificate (TC)** — supports both Tamil Nadu and **Migrant / Other-State TCs**.
+   - **Parent Death Certificate & Disability Certificate** — optional hardship & ≥ 40% benchmark disability proof.
+2. **Step 2 — Cross-Verification Matrix**: Renders a clean 5-column comparison table (`Subject / Field`, `Entered / Claimed`, `Uploaded Proof`, `Details`, `Verdict`) with plain-sentence conflict and hardship summaries.
+3. **Step 3 — Maatram Trustworthiness Index & Officer Actions**: Displays the Trustworthiness Score (`0–100%`), Risk Tier (`LOW`, `MEDIUM`, `HIGH`), **Community Category** badge, **Maatram Admission Checklist** (`Marks ≥ 50%`, `Photo Integrity`, `DOB Clearance`, `Income & QR Norm`), passport photo checks, and officer actions (**Approve for Scholarship**, **Schedule Home Visit**, **Request Re-upload**, **Reject Application**).
+4. **Verification Queue & Audit Trail**: Logs all decisions in SQLite (`data/review_queue.db`), automatically removes **Approved** or **Rejected** students from the left sidebar queue, and provides a **Delete Record** control exclusively in the Audit Trail tab.
 
 ---
 
