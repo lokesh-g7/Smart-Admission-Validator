@@ -1,0 +1,29 @@
+{
+  "application_id": "APP-MTM-003",
+  "name": "Dinesh K",
+  "dob": "10/05/2006",
+  "gender": "Male",
+  "father_name": "Kumaravel M",
+  "annual_income": 280000,
+  "parent_status": "Father Deceased (Claimed Fee Waiver)",
+  "community": "BC",
+  "has_disability": false,
+  "scenario": "Severe Conflict: Claimed Single Parent, but Income Cert shows living earner earning Rs 2.8L",
+  "subject_marks": {
+    "Tamil": 65,
+    "English": 70,
+    "Physics": 68,
+    "Chemistry": 72,
+    "Mathematics": 66,
+    "Computer Science": 75
+  },
+  "marksheet_file": "sample_data\\ngo_dossiers\\APP-MTM-003\\marksheet.png",
+  "photo_file": "sample_data\\ngo_dossiers\\APP-MTM-003\\photo.jpg",
+  "aadhaar_file": "sample_data\\ngo_dossiers\\APP-MTM-003\\aadhaar.png",
+  "income_file": "sample_data\\ngo_dossiers\\APP-MTM-003\\income_certificate.png",
+  "ration_file": "sample_data\\ngo_dossiers\\APP-MTM-003\\ration_card.png",
+  "community_file": "sample_data\\ngo_dossiers\\APP-MTM-003\\community_certificate.png",
+  "tc_file": "sample_data\\ngo_dossiers\\APP-MTM-003\\transfer_certificate.png",
+  "death_file": null,
+  "disability_file": null
+}
